@@ -11,6 +11,8 @@ npm test         # testy symulatora, treści i renderowania
 npm run build    # dist/index.html — jeden samodzielny plik
 ```
 
+Wersja online: https://zrafal86.github.io/docker-sandboxes/ (deploy przez GitHub Actions po każdym pushu na `main`).
+
 ## Co jest w środku
 
 | Moduł | Opis |
