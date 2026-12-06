@@ -10,6 +10,14 @@
   </head>
   <body>
     <div id="root"><p style="padding:24px;font-family:system-ui">Ładowanie Sandbox Academy…</p></div>
+    <script>
+      // If the app never replaces this text, say so instead of loading forever.
+      setTimeout(function () {
+        var r = document.getElementById('root');
+        if (r && r.textContent.indexOf('Ładowanie Sandbox Academy') === 0)
+          r.innerHTML = '<p style="padding:24px;font-family:system-ui;max-width:60ch">Gra się nie wczytała. Jeśli to GitHub Pages, ustaw <b>Settings → Pages → Source: GitHub Actions</b> (serwowany jest plik źródłowy zamiast zbudowanego). Spróbuj też odświeżyć stronę.</p>';
+      }, 8000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
