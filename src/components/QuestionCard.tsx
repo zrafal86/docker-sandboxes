@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { L } from '../i18n';
 import type { Question } from '../content/types';
 import { normalize, shuffle } from '../engine/progress';
 import { Inline } from './Md';
@@ -14,7 +15,7 @@ interface Props {
 export function correctText(q: Question): string {
   if (q.type === 'single') return q.options[q.answer];
   if (q.type === 'multi') return q.answer.map((i) => q.options[i]).join(' · ');
-  if (q.type === 'tf') return q.answer ? 'Prawda' : 'Fałsz';
+  if (q.type === 'tf') return q.answer ? L('Prawda', 'True') : L('Fałsz', 'False');
   return q.answer[0];
 }
 
@@ -53,7 +54,7 @@ export function QuestionCard({ q, mode, onDone, index }: Props) {
     <div className="qcard">
       <div className="qmeta">
         {index && <span>{index}</span>}
-        <span>{q.type === 'multi' ? 'Wielokrotny wybór' : q.type === 'tf' ? 'Prawda czy fałsz' : q.type === 'fill' ? 'Uzupełnij' : 'Jedna odpowiedź'}</span>
+        <span>{q.type === 'multi' ? L('Wielokrotny wybór', 'Multiple choice') : q.type === 'tf' ? L('Prawda czy fałsz', 'True or false') : q.type === 'fill' ? L('Uzupełnij', 'Fill in') : L('Jedna odpowiedź', 'Single answer')}</span>
       </div>
       <h3 className="qtext"><Inline text={q.q} /></h3>
 
@@ -91,7 +92,7 @@ export function QuestionCard({ q, mode, onDone, index }: Props) {
               onClick={() => setTf(v)}
             >
               <span className="box" aria-hidden />
-              {v ? 'Prawda' : 'Fałsz'}
+              {v ? L('Prawda', 'True') : L('Fałsz', 'False')}
             </button>
           ))}
         </div>
@@ -103,37 +104,37 @@ export function QuestionCard({ q, mode, onDone, index }: Props) {
           className="fill"
           value={text}
           disabled={locked}
-          placeholder={q.placeholder ?? 'wpisz odpowiedź'}
+          placeholder={q.placeholder ?? L('wpisz odpowiedź', 'type your answer')}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          aria-label="Twoja odpowiedź"
+          aria-label={L('Twoja odpowiedź', 'Your answer')}
         />
       )}
 
       {!locked && (
         <div className="row">
           <button className="btn" disabled={!ready} onClick={submit}>
-            {mode === 'exam' ? 'Zatwierdź i dalej' : 'Sprawdź'}
+            {mode === 'exam' ? L('Zatwierdź i dalej', 'Submit and continue') : L('Sprawdź', 'Check')}
           </button>
         </div>
       )}
 
       {locked && (
         <div className={`feedback ${result ? 'good' : 'bad'}`} role="status">
-          <b>{result ? 'Dobrze!' : 'Nie tym razem.'}</b>
+          <b>{result ? L('Dobrze!', 'Correct!') : L('Nie tym razem.', 'Not this time.')}</b>
           {!result && (
             <p>
-              Poprawna odpowiedź: <Inline text={correctText(q)} />
+              {L('Poprawna odpowiedź', 'Correct answer')}: <Inline text={correctText(q)} />
             </p>
           )}
           <p><Inline text={q.explain} /></p>
           <p className="src">
-            Źródło: <a href={q.source} target="_blank" rel="noreferrer">{q.source.replace('https://', '')}</a>
+            {L('Źródło', 'Source')}: <a href={q.source} target="_blank" rel="noreferrer">{q.source.replace('https://', '')}</a>
           </p>
-          <button className="btn" autoFocus onClick={() => onDone(!!result)}>Dalej</button>
+          <button className="btn" autoFocus onClick={() => onDone(!!result)}>{L('Dalej', 'Next')}</button>
         </div>
       )}
     </div>

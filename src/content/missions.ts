@@ -1,6 +1,7 @@
 import { applyPreset, createState, makeSandbox } from '../engine/sbxSim';
 import type { SimState } from '../engine/types';
 import type { Mission } from './types';
+import { L } from '../i18n';
 
 const ran = (s: SimState, name: string, pred: (raw: string) => boolean = () => true) =>
   s.events.some((e) => e.type === 'cmd' && e.name === name && pred(e.raw));
@@ -210,7 +211,7 @@ export const missions: Mission[] = [
       applyPreset(s, 'balanced');
       return s;
     },
-    failIf: (s) => (s.events.some((e) => e.type === 'reset') ? '`sbx reset` usunął wszystkie sandboxy i tydzień pracy agentów. Przy zawieszonym demonie zacznij od `sbx daemon restart`.' : null),
+    failIf: (s) => (s.events.some((e) => e.type === 'reset') ? L('`sbx reset` usunął wszystkie sandboxy i tydzień pracy agentów. Przy zawieszonym demonie zacznij od `sbx daemon restart`.', '`sbx reset` deleted all sandboxes and a week of agent work. When the daemon hangs, start with `sbx daemon restart`.') : null),
     objectives: [
       { text: 'Zdiagnozuj problem (`sbx diagnose` lub logi demona)', check: (s) => s.events.some((e) => e.type === 'diagnose') || ran(s, 'daemon', (r) => r.includes('logs')) },
       { text: 'Przywróć demona bez utraty danych', check: (s) => s.daemonOk && s.events.some((e) => e.type === 'daemon-restart') },

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { L } from '../i18n';
 import type { Mission } from '../content/types';
 import { Terminal } from './Terminal';
 import { Inline } from './Md';
@@ -45,7 +46,7 @@ export function MissionView({ mission, done, onComplete }: Props) {
             <li key={i} className={checks[i] ? 'ok' : ''}>
               <span className="chk" aria-hidden>{checks[i] ? '✓' : ''}</span>
               <span><Inline text={o.text} /></span>
-              <span className="sr-only">{checks[i] ? ' (zrobione)' : ' (do zrobienia)'}</span>
+              <span className="sr-only">{checks[i] ? L(' (zrobione)', ' (done)') : L(' (do zrobienia)', ' (to do)')}</span>
             </li>
           ))}
         </ol>
@@ -55,15 +56,15 @@ export function MissionView({ mission, done, onComplete }: Props) {
             onClick={() => setHints((h) => Math.min(3, h + 1))}
             disabled={hints >= 3}
           >
-            Podpowiedź ({hints}/3)
+            {L('Podpowiedź', 'Hint')} ({hints}/3)
           </button>
-          <button className="btn ghost" onClick={restart}>Zacznij od nowa</button>
-          {done && !allOk && <span className="muted">Misja już zaliczona. Możesz ćwiczyć dalej.</span>}
+          <button className="btn ghost" onClick={restart}>{L('Zacznij od nowa', 'Start over')}</button>
+          {done && !allOk && <span className="muted">{L('Misja już zaliczona. Możesz ćwiczyć dalej.', 'Mission already passed. Feel free to keep practicing.')}</span>}
         </div>
         {hints > 0 && (
           <div className="hints">
             {mission.hints.slice(0, hints).map((h, i) => (
-              <p key={i}><b>Podpowiedź {i + 1}.</b> <Inline text={h} /></p>
+              <p key={i}><b>{L('Podpowiedź', 'Hint')} {i + 1}.</b> <Inline text={h} /></p>
             ))}
             {hints >= 3 && <pre className="code"><code>{solution}</code></pre>}
           </div>
@@ -72,20 +73,20 @@ export function MissionView({ mission, done, onComplete }: Props) {
 
       <Terminal
         state={state}
-        intro={`Misja: ${mission.title}. Wpisz komendy (Tab = uzupełnianie, ↑↓ = historia, help = pomoc).`}
+        intro={L(`Misja: ${mission.title}. Wpisz komendy (Tab = uzupełnianie, ↑↓ = historia, help = pomoc).`, `Mission: ${mission.title}. Type commands (Tab = completion, ↑↓ = history, help = help).`)}
         onCommand={() => setTick((t) => t + 1)}
         disabled={!!failed}
       />
 
       {failed && (
         <div className="banner bad" role="alert">
-          <b>Misja nieudana.</b> <Inline text={failed} />{' '}
-          <button className="btn" onClick={restart}>Spróbuj ponownie</button>
+          <b>{L('Misja nieudana.', 'Mission failed.')}</b> <Inline text={failed} />{' '}
+          <button className="btn" onClick={restart}>{L('Spróbuj ponownie', 'Try again')}</button>
         </div>
       )}
       {allOk && !failed && (
         <div className="banner good" role="status">
-          <b>Misja wykonana!</b> <Inline text={mission.debrief} />
+          <b>{L('Misja wykonana!', 'Mission complete!')}</b> <Inline text={mission.debrief} />
         </div>
       )}
     </div>

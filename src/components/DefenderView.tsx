@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { defenderCards } from '../content/defender';
+import { L } from '../i18n';
+import { content } from '../content';
 import { shuffle } from '../engine/progress';
 import { Inline } from './Md';
 
@@ -12,6 +13,7 @@ type Phase = 'risk' | 'defense' | 'explain';
 const LIVES = 3;
 
 export function DefenderView({ best, onFinish }: Props) {
+  const { defenderCards } = content();
   const [game, setGame] = useState(0);
   const deck = useMemo(() => shuffle(defenderCards), [game]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
@@ -68,14 +70,14 @@ export function DefenderView({ best, onFinish }: Props) {
 
   const hud = (
     <div className="hud">
-      <span>Incydent {Math.min(i + 1, deck.length)} / {deck.length}</span>
-      <span aria-label={`Życia: ${lives}`}>
+      <span>{L('Incydent', 'Incident')} {Math.min(i + 1, deck.length)} / {deck.length}</span>
+      <span aria-label={`${L('Życia', 'Lives')}: ${lives}`}>
         {Array.from({ length: LIVES }, (_, k) => (
           <span key={k} className={`shield ${k < lives ? 'on' : ''}`} aria-hidden />
         ))}
       </span>
-      <span>Punkty: <b>{score}</b> / {max}</span>
-      <span className="muted">Rekord: {best}</span>
+      <span>{L('Punkty', 'Points')}: <b>{score}</b> / {max}</span>
+      <span className="muted">{L('Rekord', 'Best')}: {best}</span>
     </div>
   );
 
@@ -85,10 +87,10 @@ export function DefenderView({ best, onFinish }: Props) {
         <h2>Security Defender</h2>
         {hud}
         <div className={`banner ${lives > 0 ? 'good' : 'bad'}`}>
-          <b>{lives > 0 ? 'Wszystkie incydenty obsłużone!' : 'Tarcze padły.'}</b> Wynik: {score} / {max}.{' '}
-          {score >= 14 ? 'Świetna robota: odznaka Obrońcy jest Twoja.' : 'Powtórz rozdział 8 i spróbuj ponownie.'}
+          <b>{lives > 0 ? L('Wszystkie incydenty obsłużone!', 'All incidents handled!') : L('Tarcze padły.', 'Your shields are down.')}</b> {L('Wynik', 'Score')}: {score} / {max}.{' '}
+          {score >= 14 ? L('Świetna robota: odznaka Obrońcy jest Twoja.', 'Great job: the Defender badge is yours.') : L('Powtórz rozdział 8 i spróbuj ponownie.', 'Review chapter 8 and try again.')}
         </div>
-        <button className="btn" onClick={restart}>Zagraj ponownie</button>
+        <button className="btn" onClick={restart}>{L('Zagraj ponownie', 'Play again')}</button>
       </section>
     );
 
@@ -96,11 +98,11 @@ export function DefenderView({ best, onFinish }: Props) {
   return (
     <section className="defender">
       <h2>Security Defender</h2>
-      <p className="muted">Każdy incydent ma dwa kroki: nazwij ryzyko i wybierz najlepszą obronę. Błąd kosztuje tarczę.</p>
+      <p className="muted">{L('Każdy incydent ma dwa kroki: nazwij ryzyko i wybierz najlepszą obronę. Błąd kosztuje tarczę.', 'Each incident has two steps: name the risk and pick the best defense. A mistake costs a shield.')}</p>
       {hud}
       <article className="incident">
         <header>
-          <span className="sev">Incydent</span>
+          <span className="sev">{L('Incydent', 'Incident')}</span>
           <h3>{card.title}</h3>
         </header>
         <p><Inline text={card.incident} /></p>
@@ -108,7 +110,7 @@ export function DefenderView({ best, onFinish }: Props) {
 
       {phase !== 'explain' ? (
         <>
-          <h4>{phase === 'risk' ? 'Krok 1: Na czym polega ryzyko?' : 'Krok 2: Najlepsza obrona?'}</h4>
+          <h4>{phase === 'risk' ? L('Krok 1: Na czym polega ryzyko?', 'Step 1: What is the risk?') : L('Krok 2: Najlepsza obrona?', 'Step 2: The best defense?')}</h4>
           <div className="opts">
             {opts.map((k) => {
               const list = phase === 'risk' ? card.risks : card.defenses;
@@ -122,14 +124,14 @@ export function DefenderView({ best, onFinish }: Props) {
             })}
           </div>
           {picked !== null && (
-            <button className="btn" autoFocus onClick={next}>Dalej</button>
+            <button className="btn" autoFocus onClick={next}>{L('Dalej', 'Next')}</button>
           )}
         </>
       ) : (
         <div className="feedback good">
           <p><Inline text={card.explain} /></p>
-          <p className="src">Źródło: <a href={card.source} target="_blank" rel="noreferrer">{card.source.replace('https://', '')}</a></p>
-          <button className="btn" autoFocus onClick={next}>Następny incydent</button>
+          <p className="src">{L('Źródło', 'Source')}: <a href={card.source} target="_blank" rel="noreferrer">{card.source.replace('https://', '')}</a></p>
+          <button className="btn" autoFocus onClick={next}>{L('Następny incydent', 'Next incident')}</button>
         </div>
       )}
     </section>

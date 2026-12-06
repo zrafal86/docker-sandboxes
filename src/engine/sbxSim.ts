@@ -1,4 +1,5 @@
 import { deepClone } from './progress';
+import { L } from '../i18n';
 import type { CmdResult, Preset, Rule, Sandbox, SimState, WorkspaceMode } from './types';
 import { evaluate, isHostLocal, presetRules, proxyKindFor, SERVICE_HOSTS } from './network';
 
@@ -189,7 +190,7 @@ function table(rows: string[][]): string {
 
 function findSb(s: SimState, name: string): Sandbox {
   const sb = s.sandboxes.find((x) => x.name === name);
-  if (!sb) throw new SimError(`Error: sandbox "${name}" not found`, 'Listę sandboxów pokaże `sbx ls`.');
+  if (!sb) throw new SimError(`Error: sandbox "${name}" not found`, L('Listę sandboxów pokaże `sbx ls`.', '`sbx ls` lists the sandboxes.'));
   return sb;
 }
 
@@ -229,12 +230,12 @@ function requireDaemon(s: SimState) {
   if (!s.daemonOk)
     throw new SimError(
       'Error: cannot connect to sandboxd: context deadline exceeded',
-      'Demon nie odpowiada. Zacznij od `sbx diagnose`, potem `sbx daemon restart`. `sbx reset` to ostateczność (kasuje wszystkie sandboxy!).',
+      L('Demon nie odpowiada. Zacznij od `sbx diagnose`, potem `sbx daemon restart`. `sbx reset` to ostateczność (kasuje wszystkie sandboxy!).', 'The daemon is not responding. Start with `sbx diagnose`, then `sbx daemon restart`. `sbx reset` is the last resort (it deletes all sandboxes!).'),
     );
 }
 
 function requireLogin(s: SimState) {
-  if (!s.loggedIn) throw new SimError('Error: not signed in. Run: sbx login', 'Sandboxy wymagają zalogowania do konta Docker (`sbx login`).');
+  if (!s.loggedIn) throw new SimError('Error: not signed in. Run: sbx login', L('Sandboxy wymagają zalogowania do konta Docker (`sbx login`).', 'Sandboxes require signing in to a Docker account (`sbx login`).'));
 }
 
 /* ------------------------------------------------------------------ */
@@ -247,7 +248,7 @@ function netAttempt(s: SimState, sb: Sandbox, host: string, port: number, scheme
     return {
       ok: false,
       out: `curl: (7) Failed to connect to ${host} port ${port}: Connection refused`,
-      note: 'localhost wewnątrz sandboxa to microVM, a nie Twój host. Usługi hosta nie są dostępne przez 127.0.0.1. To oczekiwane zachowanie, a nie błąd.',
+      note: L('localhost wewnątrz sandboxa to microVM, a nie Twój host. Usługi hosta nie są dostępne przez 127.0.0.1. To oczekiwane zachowanie, a nie błąd.', 'localhost inside the sandbox is the microVM, not your host. Host services are not reachable via 127.0.0.1. This is expected, not a bug.'),
     };
   }
   const proxy = proxyKindFor(port, scheme);
@@ -264,7 +265,7 @@ function netAttempt(s: SimState, sb: Sandbox, host: string, port: number, scheme
         proxy === 'forward'
           ? `curl: (56) CONNECT tunnel failed, response 403\n[sbx proxy] blocked ${host}:${port} — ${v.rule}`
           : `Connection to ${host} port ${port} closed by proxy — ${v.rule}`,
-      note: `Ruch wychodzący jest deny-by-default. Sprawdź \`sbx policy ls\` / \`sbx policy log\`, a jeśli to zamierzone, dodaj regułę: sbx policy allow network ${host}`,
+      note: L(`Ruch wychodzący jest deny-by-default. Sprawdź \`sbx policy ls\` / \`sbx policy log\`, a jeśli to zamierzone, dodaj regułę: sbx policy allow network ${host}`, `Outbound traffic is deny-by-default. Check \`sbx policy ls\` / \`sbx policy log\`, and if this is intended, add a rule: sbx policy allow network ${host}`),
     };
   }
   let injected: string | null = null;
@@ -274,15 +275,15 @@ function netAttempt(s: SimState, sb: Sandbox, host: string, port: number, scheme
     const sec = secretFor(s, service, sb.name);
     if (sec && scheme === 'https') injected = service;
     else if (sec && scheme === 'http')
-      note = 'Poświadczenia są wstrzykiwane tylko przy HTTPS. Zwykły HTTP przechodzi bez podmiany sentinela.';
-    else if (!sec) note = `Brak sekretu dla usługi "${service}". Agent dostanie 401. Dodaj: sbx secret set ${service}`;
+      note = L('Poświadczenia są wstrzykiwane tylko przy HTTPS. Zwykły HTTP przechodzi bez podmiany sentinela.', 'Credentials are injected only over HTTPS. Plain HTTP passes through without swapping the sentinel.');
+    else if (!sec) note = L(`Brak sekretu dla usługi "${service}". Agent dostanie 401. Dodaj: sbx secret set ${service}`, `No secret for service "${service}". The agent will get a 401. Add one: sbx secret set ${service}`);
   }
   s.events.push({ type: 'net', sandbox: sb.name, host, port, ok: true, injected, proxy });
   let out = `HTTP/2 ${service && !injected ? 401 : 200}  (${host}, via ${proxy} proxy, ${v.rule})`;
   if (injected)
     out =
-      `> Authorization: Bearer proxy-managed     ← sentinel widziany przez agenta\n` +
-      `[sbx proxy] ${v.rule} → podmieniono nagłówek na prawdziwy sekret "${injected}" (wartość nie opuściła hosta)\n` +
+      L(`> Authorization: Bearer proxy-managed     ← sentinel widziany przez agenta\n`, `> Authorization: Bearer proxy-managed     ← sentinel seen by the agent\n`) +
+      L(`[sbx proxy] ${v.rule} → podmieniono nagłówek na prawdziwy sekret "${injected}" (wartość nie opuściła hosta)\n`, `[sbx proxy] ${v.rule} → header swapped for the real secret "${injected}" (the value never left the host)\n`) +
       `HTTP/2 200`;
   return { ok: true, out, note };
 }
@@ -308,17 +309,17 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
       throw new SimError('Error: requires at least 2 arg(s): SANDBOX COMMAND');
     case 'bash':
     case 'sh':
-      return { out: '(symulator nie obsługuje sesji interaktywnej — wpisz pojedynczą komendę, np. sbx exec NAME ls)' };
+      return { out: L('(symulator nie obsługuje sesji interaktywnej — wpisz pojedynczą komendę, np. sbx exec NAME ls)', '(the simulator has no interactive session — type a single command, e.g. sbx exec NAME ls)') };
     case 'whoami':
       return { out: user };
     case 'pwd':
       return { out: wd };
     case 'uname':
-      return { out: `Linux ${sb.name} 6.12.0-sbx #1 SMP (własne jądro microVM)` };
+      return { out: L(`Linux ${sb.name} 6.12.0-sbx #1 SMP (własne jądro microVM)`, `Linux ${sb.name} 6.12.0-sbx #1 SMP (the microVM\'s own kernel)`) };
     case 'ls': {
       const target = a.filter((x) => !x.startsWith('-'))[0];
       if (target && /^\/home\/(?!agent)/.test(target) && target !== wd && !target.startsWith(wd))
-        return { out: `ls: cannot access '${target}': No such file or directory`, error: true, note: 'Z wnętrza sandboxa widać tylko workspace. Reszta systemu plików hosta jest poza microVM.' };
+        return { out: `ls: cannot access '${target}': No such file or directory`, error: true, note: L('Z wnętrza sandboxa widać tylko workspace. Reszta systemu plików hosta jest poza microVM.', 'From inside the sandbox only the workspace is visible. The rest of the host file system is outside the microVM.') };
       if (target === '/run/sandbox/source' && sb.mode === 'clone')
         return { out: Object.keys(s.hostDirs[sb.workspace!] ?? {}).join('  ') + '\n(read-only: oryginalne repo z hosta)' };
       const names = Object.keys(files)
@@ -339,12 +340,12 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
           const svc = v.replace(/_API_KEY|_TOKEN/, '').toLowerCase();
           return secretFor(s, svc, sb.name) ? 'proxy-managed' : '';
         });
-        return { out: val, note: val.includes('proxy-managed') ? 'Agent widzi tylko sentinel. Prawdziwą wartość podstawia proxy na hoście.' : undefined };
+        return { out: val, note: val.includes('proxy-managed') ? L('Agent widzi tylko sentinel. Prawdziwą wartość podstawia proxy na hoście.', 'The agent sees only the sentinel. The host proxy substitutes the real value.') : undefined };
       }
       const name = (c === 'touch' ? a[0] : a[gt + 1])?.replace(`${wd}/`, '');
       if (!name) throw new SimError(`${c}: missing operand`);
       files[name] = c === 'echo' ? a.slice(0, gt).join(' ') : '';
-      return { out: '', note: sb.mode === 'direct' ? 'Tryb direct: plik od razu pojawił się też na hoście.' : undefined };
+      return { out: '', note: sb.mode === 'direct' ? L('Tryb direct: plik od razu pojawił się też na hoście.', 'Direct mode: the file also appeared on the host right away.') : undefined };
     }
     case 'rm': {
       const name = a.filter((x) => !x.startsWith('-'))[0]?.replace(`${wd}/`, '');
@@ -360,7 +361,7 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
       return {
         out: `ping: sendmsg: Operation not permitted`,
         error: true,
-        note: 'ICMP jest zawsze blokowany. Żadna reguła polityki tego nie zmieni.',
+        note: L('ICMP jest zawsze blokowany. Żadna reguła polityki tego nie zmieni.', 'ICMP is always blocked. No policy rule will change that.'),
       };
     case 'curl':
     case 'wget': {
@@ -381,8 +382,8 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
           ? `Hi dev! You've successfully authenticated.`
           : 'git@github.com: Permission denied (publickey).',
         note: fwd
-          ? 'Ruch SSH (port 22) przeszedł przez transparent proxy. Klucz prywatny został na hoście, a działa SSH agent forwarding.'
-          : 'SSH agent forwarding jest wyłączony (ssh.agentForwardingEnabled=false).',
+          ? L('Ruch SSH (port 22) przeszedł przez transparent proxy. Klucz prywatny został na hoście, a działa SSH agent forwarding.', 'SSH traffic (port 22) went through the transparent proxy. The private key stayed on the host; SSH agent forwarding did the work.')
+          : L('SSH agent forwarding jest wyłączony (ssh.agentForwardingEnabled=false).', 'SSH agent forwarding is off (ssh.agentForwardingEnabled=false).'),
         error: !fwd,
       };
     }
@@ -394,7 +395,7 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
           return {
             out: `<jemalloc>: Unsupported system page size\nnode: terminate called after throwing an instance of 'std::bad_alloc'\nexit status 134`,
             error: true,
-            note: `Strona pamięci w tym sandboxie to ${sb.pageSize}. Niektóre narzędzia (jemalloc) wymagają 4k. Rozwiązanie: utwórz sandbox ponownie z --page-size 4k (flaga działa tylko przy tworzeniu).`,
+            note: L(`Strona pamięci w tym sandboxie to ${sb.pageSize}. Niektóre narzędzia (jemalloc) wymagają 4k. Rozwiązanie: utwórz sandbox ponownie z --page-size 4k (flaga działa tylko przy tworzeniu).`, `The memory page size in this sandbox is ${sb.pageSize}. Some tools (jemalloc) need 4k. Fix: recreate the sandbox with --page-size 4k (the flag only works at creation).`),
           };
         return { out: '> build\n✓ built in 2.1s' };
       }
@@ -407,12 +408,12 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
       return { out: r.ok ? 'Successfully installed' : `ERROR: Could not install packages\n${r.out}`, note: r.note, error: !r.ok };
     }
     case 'docker': {
-      if (a[0] === 'ps') return { out: 'CONTAINER ID   IMAGE   COMMAND   STATUS   NAMES', note: 'To prywatny Docker Engine sandboxa. Kontenerów z hosta tu nie widać.' };
+      if (a[0] === 'ps') return { out: 'CONTAINER ID   IMAGE   COMMAND   STATUS   NAMES', note: L('To prywatny Docker Engine sandboxa. Kontenerów z hosta tu nie widać.', 'This is the sandbox\'s private Docker Engine. Host containers are not visible here.') };
       if (a[0] === 'run' || a[0] === 'pull' || a[0] === 'build') {
         const r = netAttempt(s, sb, 'registry-1.docker.io', 443, 'https');
         return {
-          out: r.ok ? (a[0] === 'run' ? 'Hello from Docker!\n(uruchomione w prywatnym demonie Docker wewnątrz microVM)' : 'Status: Downloaded newer image') : r.out,
-          note: r.ok ? 'Agent może budować i uruchamiać kontenery bez dostępu do demona hosta.' : r.note,
+          out: r.ok ? (a[0] === 'run' ? L('Hello from Docker!\n(uruchomione w prywatnym demonie Docker wewnątrz microVM)', 'Hello from Docker!\n(run by the private Docker daemon inside the microVM)') : 'Status: Downloaded newer image') : r.out,
+          note: r.ok ? L('Agent może budować i uruchamiać kontenery bez dostępu do demona hosta.', 'The agent can build and run containers without access to the host daemon.') : r.note,
           error: !r.ok,
         };
       }
@@ -421,7 +422,7 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
     case 'git': {
       if (a[0] === 'status') {
         if (sb.mode === 'mountless') return { out: 'fatal: not a git repository', error: true };
-        return { out: `On branch main\nnothing to commit, working tree clean${sb.mode === 'clone' ? '\n(prywatny klon wewnątrz sandboxa)' : ''}` };
+        return { out: `On branch main\nnothing to commit, working tree clean${sb.mode === 'clone' ? L('\n(prywatny klon wewnątrz sandboxa)', '\n(private clone inside the sandbox)') : ''}` };
       }
       if (a[0] === 'push') {
         const r = netAttempt(s, sb, 'github.com', 443, 'https');
@@ -432,7 +433,7 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
     case 'env':
     case 'printenv': {
       const lines = s.secrets.filter((x) => x.scope === 'global' || x.scope === sb.name).map((x) => `${x.service.toUpperCase()}_API_KEY=proxy-managed`);
-      return { out: ['HOME=/home/agent', ...lines].join('\n'), note: lines.length ? 'W środowisku widać tylko sentinel "proxy-managed".' : undefined };
+      return { out: ['HOME=/home/agent', ...lines].join('\n'), note: lines.length ? L('W środowisku widać tylko sentinel "proxy-managed".', 'The environment shows only the sentinel "proxy-managed".') : undefined };
     }
     default:
       return { out: `${c}: command not found`, error: true };
@@ -443,9 +444,9 @@ function execInside(s: SimState, sb: Sandbox, cmd: string[], user: string): CmdR
 /* Komendy sbx                                                         */
 /* ------------------------------------------------------------------ */
 
-const HELP = `Usage:  sbx COMMAND
+const HELP = () => `Usage:  sbx COMMAND
 
-Docker Sandboxes: izolowane microVM dla agentów AI
+${L('Docker Sandboxes: izolowane microVM dla agentów AI', 'Docker Sandboxes: isolated microVMs for AI agents')}
 
 Commands:
   run        Create (if needed) and start an agent in a sandbox
@@ -471,7 +472,7 @@ Commands:
 
 Global flags: --cloud, -D/--debug, --no-input
 
-(symulator: komendy powłoki: help, clear, pwd, cd, ls, cat, gh auth token, git remote -v)`;
+${L('(symulator: komendy powłoki: help, clear, pwd, cd, ls, cat, gh auth token, git remote -v)', '(simulator: shell commands: help, clear, pwd, cd, ls, cat, gh auth token, git remote -v)')}`;
 
 function cmdRun(s: SimState, args: string[], env: Record<string, string>, create: boolean): CmdResult {
   requireDaemon(s);
@@ -485,12 +486,12 @@ function cmdRun(s: SimState, args: string[], env: Record<string, string>, create
 
   if (!create && existing) {
     if (existing.status === 'running')
-      return { out: `Attaching to ${existing.name} (${AGENT_LABELS[existing.agent] ?? existing.agent})...\n[symulator] sesja zakończona, sandbox nadal działa.` };
+      return { out: `Attaching to ${existing.name} (${AGENT_LABELS[existing.agent] ?? existing.agent})...\n` + L('[symulator] sesja zakończona, sandbox nadal działa.', '[simulator] session ended, the sandbox is still running.') };
     existing.status = 'running';
     s.events.push({ type: 'resume', sandbox: existing.name });
     return {
-      out: `Starting ${existing.name}... ✔\nAttaching to ${AGENT_LABELS[existing.agent] ?? existing.agent}\n[symulator] sesja zakończona, sandbox działa w tle.`,
-      note: 'Sandbox wznowiony z pełnym stanem (pakiety, obrazy, historia agenta). W sbx nie ma komendy "start". Wznawia się przez `sbx run --name`.',
+      out: L(`Starting ${existing.name}... ✔\nAttaching to ${AGENT_LABELS[existing.agent] ?? existing.agent}\n[symulator] sesja zakończona, sandbox działa w tle.`, `Starting ${existing.name}... ✔\nAttaching to ${AGENT_LABELS[existing.agent] ?? existing.agent}\n[simulator] session ended, the sandbox keeps running in the background.`),
+      note: L('Sandbox wznowiony z pełnym stanem (pakiety, obrazy, historia agenta). W sbx nie ma komendy "start". Wznawia się przez `sbx run --name`.', 'Sandbox resumed with its full state (packages, images, agent history). sbx has no "start" command. You resume with `sbx run --name`.'),
     };
   }
   if (existing && create) throw new SimError(`Error: sandbox "${existing.name}" already exists`);
@@ -507,13 +508,13 @@ function cmdRun(s: SimState, args: string[], env: Record<string, string>, create
     kits.unshift(agentArg);
     agent = base(agentArg.split(':')[0].replace(/-kit$/, ''));
   } else if (!BUILTIN_AGENTS.includes(agentArg)) {
-    throw new SimError(`Error: unknown agent "${agentArg}"`, `Wbudowani agenci: ${BUILTIN_AGENTS.join(', ')}. Możesz też podać referencję do kitu.`);
+    throw new SimError(`Error: unknown agent "${agentArg}"`, L(`Wbudowani agenci: ${BUILTIN_AGENTS.join(', ')}. Możesz też podać referencję do kitu.`, `Built-in agents: ${BUILTIN_AGENTS.join(', ')}. You can also pass a kit reference.`));
   }
   for (const k of kits)
     if (!kitAllowed(s, k))
       throw new SimError(
         `Error: kit source "${k}" is not in kit.allowedSources ${s.settings['kit.allowedSources']}`,
-        'Kity instalują narzędzia jako root, więc źródła są ograniczone allowlistą (domyślnie docker.io/). Dodaj źródło: sbx settings set kit.allowedSources \'["docker.io/","github.com/acme/"]\'',
+        L('Kity instalują narzędzia jako root, więc źródła są ograniczone allowlistą (domyślnie docker.io/). Dodaj źródło: sbx settings set kit.allowedSources \'["docker.io/","github.com/acme/"]\'', 'Kits install tools as root, so their sources are limited by an allowlist (docker.io/ by default). Add a source: sbx settings set kit.allowedSources \'["docker.io/","github.com/acme/"]\''),
       );
 
   const paths = p.pos.slice(1);
@@ -526,7 +527,7 @@ function cmdRun(s: SimState, args: string[], env: Record<string, string>, create
     if (sensitive.some((x) => x.startsWith(workspace!) || workspace!.startsWith(x)))
       throw new SimError(
         `Error: workspace ${workspace} overlaps sbx config/state directories`,
-        'Workspace nachodzący na katalogi konfiguracji, stanu lub poświadczeń sbx jest odrzucany (nawet read-only).',
+        L('Workspace nachodzący na katalogi konfiguracji, stanu lub poświadczeń sbx jest odrzucany (nawet read-only).', 'A workspace overlapping sbx configuration, state or credential directories is rejected (even read-only).'),
       );
     mode = p.flags['--clone'] ? 'clone' : 'direct';
     if (mode === 'clone' && !Object.keys(s.hostDirs[workspace]).some((f) => f.startsWith('.git')))
@@ -548,8 +549,8 @@ function cmdRun(s: SimState, args: string[], env: Record<string, string>, create
   let pre = '';
   if (!s.policyPreset) {
     applyPreset(s, 'balanced');
-    pre = '? Choose a network policy preset: balanced (symulator wybrał automatycznie)\n';
-    notes.push('Przy pierwszym uruchomieniu sbx pyta o preset polityki. Bez interakcji ustawisz go przez `sbx policy init balanced|deny-all|allow-all`.');
+    pre = L('? Choose a network policy preset: balanced (symulator wybrał automatycznie)\n', '? Choose a network policy preset: balanced (picked automatically by the simulator)\n');
+    notes.push(L('Przy pierwszym uruchomieniu sbx pyta o preset polityki. Bez interakcji ustawisz go przez `sbx policy init balanced|deny-all|allow-all`.', 'On the first run sbx asks for a policy preset. Non-interactively you set it with `sbx policy init balanced|deny-all|allow-all`.'));
   }
 
   const sb: Sandbox = makeSandbox({
@@ -585,16 +586,16 @@ function cmdRun(s: SimState, args: string[], env: Record<string, string>, create
   ].filter(Boolean);
   if (create) {
     lines.push(`Sandbox created (not attached). Attach with: sbx run --name ${sbName}`);
-    if (mode === 'mountless') notes.push('`sbx create` bez ścieżki tworzy sandbox BEZ zamontowanego katalogu hosta (mountless).');
+    if (mode === 'mountless') notes.push(L('`sbx create` bez ścieżki tworzy sandbox BEZ zamontowanego katalogu hosta (mountless).', '`sbx create` without a path creates a sandbox WITHOUT a mounted host directory (mountless).'));
   } else {
     lines.push(`Starting ${AGENT_LABELS[agent] ?? agent}...`);
     if (p.flags['--rm']) {
       s.sandboxes = s.sandboxes.filter((x) => x !== sb);
-      lines.push('[symulator] sesja zakończona, sandbox usunięty (--rm).');
-    } else lines.push('[symulator] sesja zakończona, sandbox działa w tle (sbx ls).');
-    if (!paths.length) notes.push('`sbx run` bez ścieżki montuje bieżący katalog (direct, read-write).');
+      lines.push(L('[symulator] sesja zakończona, sandbox usunięty (--rm).', '[simulator] session ended, sandbox removed (--rm).'));
+    } else lines.push(L('[symulator] sesja zakończona, sandbox działa w tle (sbx ls).', '[simulator] session ended, the sandbox keeps running in the background (sbx ls).'));
+    if (!paths.length) notes.push(L('`sbx run` bez ścieżki montuje bieżący katalog (direct, read-write).', '`sbx run` without a path mounts the current directory (direct, read-write).'));
   }
-  if (mode === 'direct') notes.push('Tryb direct: agent może czytać, zmieniać i usuwać pliki workspace, a zmiany od razu trafiają na hosta.');
+  if (mode === 'direct') notes.push(L('Tryb direct: agent może czytać, zmieniać i usuwać pliki workspace, a zmiany od razu trafiają na hosta.', 'Direct mode: the agent can read, change and delete workspace files, and changes land on the host immediately.'));
   return { out: lines.join('\n'), note: notes.join(' ') || undefined };
 }
 
@@ -607,11 +608,11 @@ function cmdPolicy(s: SimState, args: string[]): CmdResult {
       if (!['allow-all', 'balanced', 'deny-all'].includes(preset))
         throw new SimError('Usage: sbx policy init allow-all|balanced|deny-all');
       if (s.policyPreset)
-        throw new SimError(`Error: policy already initialized (${s.policyPreset})`, '`policy init` to jednorazowa konfiguracja. Aby zacząć od nowa: `sbx policy reset`.');
+        throw new SimError(`Error: policy already initialized (${s.policyPreset})`, L('`policy init` to jednorazowa konfiguracja. Aby zacząć od nowa: `sbx policy reset`.', '`policy init` is a one-time setup. To start over: `sbx policy reset`.'));
       applyPreset(s, preset);
       return {
         out: `✔ Network policy initialized: ${preset}`,
-        note: preset === 'allow-all' ? 'allow-all przepuszcza cały ruch wychodzący, czyli wyłącza ochronę sieciową. Używaj świadomie.' : undefined,
+        note: preset === 'allow-all' ? L('allow-all przepuszcza cały ruch wychodzący, czyli wyłącza ochronę sieciową. Używaj świadomie.', 'allow-all lets all outbound traffic through, i.e. it turns network protection off. Use it deliberately.') : undefined,
       };
     }
     case 'reset': {
@@ -629,7 +630,7 @@ function cmdPolicy(s: SimState, args: string[]): CmdResult {
       if (scope !== 'global') findSb(s, scope);
       const added: string[] = [];
       for (const r of resources) {
-        if (r === '*') throw new SimError('Error: bare "*" is not allowed; use "**" to match all hosts', 'Wzorce: example.com, *.example.com (jedna etykieta), **.example.com (dowolna głębokość), ** (wszystko).');
+        if (r === '*') throw new SimError('Error: bare "*" is not allowed; use "**" to match all hosts', L('Wzorce: example.com, *.example.com (jedna etykieta), **.example.com (dowolna głębokość), ** (wszystko).', 'Patterns: example.com, *.example.com (one label), **.example.com (any depth), ** (everything).'));
         const opposite = s.rules.find((x) => x.resource === r && x.scope === scope && x.decision !== sub);
         if (opposite) throw new SimError(`Error: a ${opposite.decision} rule for ${r} already exists in this scope (remove it first)`);
         if (s.rules.some((x) => x.resource === r && x.scope === scope && x.decision === sub)) continue;
@@ -640,7 +641,7 @@ function cmdPolicy(s: SimState, args: string[]): CmdResult {
       const wide = resources.includes('**') && sub === 'allow';
       return {
         out: `✔ ${sub === 'allow' ? 'Allowed' : 'Denied'} ${added.join(', ') || '(no changes)'} (${scope === 'global' ? 'global' : `sandbox ${scope}`})`,
-        note: wide ? 'Uwaga: "**" przepuszcza wszystkie hosty. Lepiej zezwalać na konkretne domeny (najmniejsze uprawnienia).' : sub === 'deny' ? 'Deny zawsze wygrywa z allow.' : undefined,
+        note: wide ? L('Uwaga: "**" przepuszcza wszystkie hosty. Lepiej zezwalać na konkretne domeny (najmniejsze uprawnienia).', 'Careful: "**" lets all hosts through. Better to allow specific domains (least privilege).') : sub === 'deny' ? L('Deny zawsze wygrywa z allow.', 'Deny always beats allow.') : undefined,
       };
     }
     case 'ls': {
@@ -654,19 +655,19 @@ function cmdPolicy(s: SimState, args: string[]): CmdResult {
       const wide = !!p.flags['--wide'];
       const rows = [[...(wide ? ['ID'] : []), 'DECISION', 'RESOURCE', 'SCOPE', 'CREATED VIA']];
       for (const r of rules) rows.push([...(wide ? [r.id] : []), r.decision, r.resource, r.scope, r.source]);
-      return { out: table(rows), note: rules.some((r) => r.resource.includes('*') && r.decision === 'allow') ? 'Sprawdź wildcardy (np. *.googleapis.com). Dokumentacja zaleca przejrzeć je i przyciąć do potrzeb.' : undefined };
+      return { out: table(rows), note: rules.some((r) => r.resource.includes('*') && r.decision === 'allow') ? L('Sprawdź wildcardy (np. *.googleapis.com). Dokumentacja zaleca przejrzeć je i przyciąć do potrzeb.', 'Check the wildcards (e.g. *.googleapis.com). The docs recommend reviewing them and trimming to what you need.') : undefined };
     }
     case 'rm': {
       const p = parseArgs(rest, ['--id', '--resource', '--sandbox', '--method', '--path', '--query']);
       if (p.pos[0] !== 'network') throw new SimError('Usage: sbx policy rm network [--id RULE_ID] [--resource RESOURCES] [--sandbox SANDBOX]');
       const id = str(p.flags['--id']);
       const res = str(p.flags['--resource'])?.split(',').map((x) => x.trim());
-      if (!id && !res) throw new SimError('Error: specify --id or --resource', 'ID reguł pokaże `sbx policy ls --wide`.');
+      if (!id && !res) throw new SimError('Error: specify --id or --resource', L('ID reguł pokaże `sbx policy ls --wide`.', '`sbx policy ls --wide` shows rule IDs.'));
       const scope = str(p.flags['--sandbox']) ?? 'global';
       const before = s.rules.length;
       s.rules = s.rules.filter((r) => !((!id || r.id === id) && (!res || res.includes(r.resource)) && (id ? true : r.scope === scope)));
       const n = before - s.rules.length;
-      if (!n) throw new SimError('Error: no matching rule', 'Upewnij się, że podajesz ID reguły (nie nazwę). Zobacz `sbx policy ls --wide`.');
+      if (!n) throw new SimError('Error: no matching rule', L('Upewnij się, że podajesz ID reguły (nie nazwę). Zobacz `sbx policy ls --wide`.', 'Make sure you pass a rule ID (not a name). See `sbx policy ls --wide`.'));
       return { out: `✔ Removed ${n} rule(s)` };
     }
     case 'log': {
@@ -678,7 +679,7 @@ function cmdPolicy(s: SimState, args: string[]): CmdResult {
       return {
         out: table(rows),
         note: logs.some((l) => l.proxy === 'transparent')
-          ? 'PROXY=transparent: ruch nie-HTTP (np. SSH) jest przekazywany przezroczyście. Działa polityka, ale nie ma wstrzykiwania poświadczeń.'
+          ? L('PROXY=transparent: ruch nie-HTTP (np. SSH) jest przekazywany przezroczyście. Działa polityka, ale nie ma wstrzykiwania poświadczeń.', 'PROXY=transparent: non-HTTP traffic (e.g. SSH) is forwarded transparently. The policy applies, but there is no credential injection.')
           : undefined,
       };
     }
@@ -694,8 +695,8 @@ function cmdSecret(s: SimState, args: string[]): CmdResult {
   switch (sub) {
     case 'set': {
       const service = p.pos[0];
-      if (!service) throw new SimError('Error: specify a SERVICE (symulator nie obsługuje interaktywnego wyboru)', `Usługi: ${SECRET_SERVICES.join(', ')}`);
-      if (!SECRET_SERVICES.includes(service)) throw new SimError(`Error: unknown service "${service}"`, `Usługi: ${SECRET_SERVICES.join(', ')}`);
+      if (!service) throw new SimError(L('Error: specify a SERVICE (symulator nie obsługuje interaktywnego wyboru)', 'Error: specify a SERVICE (the simulator has no interactive picker)'), L(`Usługi: ${SECRET_SERVICES.join(', ')}`, `Services: ${SECRET_SERVICES.join(', ')}`));
+      if (!SECRET_SERVICES.includes(service)) throw new SimError(`Error: unknown service "${service}"`, L(`Usługi: ${SECRET_SERVICES.join(', ')}`, `Services: ${SECRET_SERVICES.join(', ')}`));
       const command = str(p.flags['--command']);
       const token = str(p.flags['-t']) ?? str(p.flags['--token']);
       if (command && token) throw new SimError('Error: --command cannot be combined with --token');
@@ -711,10 +712,10 @@ function cmdSecret(s: SimState, args: string[]): CmdResult {
       return {
         out: out + ` [${scope}]`,
         note: token
-          ? 'Uwaga: --token zostawia wartość w historii powłoki. Bezpieczniej jest użyć interaktywnego promptu, stdin albo --command.'
+          ? L('Uwaga: --token zostawia wartość w historii powłoki. Bezpieczniej jest użyć interaktywnego promptu, stdin albo --command.', 'Careful: --token leaves the value in shell history. The interactive prompt, stdin or --command is safer.')
           : command
-            ? 'Zapisano odwołanie do komendy, a nie wartość. Nie umieszczaj sekretów w treści komendy.'
-            : 'Sekret trafia do magazynu hosta (Keychain / Credential Manager / Secret Service) i nigdy do microVM.',
+            ? L('Zapisano odwołanie do komendy, a nie wartość. Nie umieszczaj sekretów w treści komendy.', 'Stored a reference to a command, not the value. Don\'t put secrets in the command text.')
+            : L('Sekret trafia do magazynu hosta (Keychain / Credential Manager / Secret Service) i nigdy do microVM.', 'The secret goes to the host store (Keychain / Credential Manager / Secret Service) and never into the microVM.'),
       };
     }
     case 'ls': {
@@ -743,21 +744,21 @@ function cmdSecret(s: SimState, args: string[]): CmdResult {
 function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdResult {
   // flagi globalne
   while (args[0] && ['-D', '--debug', '--no-input', '--cloud'].includes(args[0])) {
-    if (args[0] === '--cloud') return { out: 'Cloud sandboxes: niedostępne w symulatorze.', note: '--cloud kieruje komendę do Cloud Sandboxes API (zdalne microVM, płatne za czas). Działa tylko z częścią komend.' };
+    if (args[0] === '--cloud') return { out: L('Cloud sandboxes: niedostępne w symulatorze.', 'Cloud sandboxes: not available in the simulator.'), note: L('--cloud kieruje komendę do Cloud Sandboxes API (zdalne microVM, płatne za czas). Działa tylko z częścią komend.', '--cloud sends the command to the Cloud Sandboxes API (remote microVMs, billed by time). Works with only some commands.') };
     args = args.slice(1);
   }
   const [cmd, ...rest] = args;
   s.events.push({ type: 'cmd', name: cmd ?? '', raw: args.join(' ') });
   switch (cmd) {
     case undefined:
-      return { out: '[symulator] Bez argumentów `sbx` otwiera interaktywny dashboard (TUI). Tu użyj `sbx ls` lub `sbx --help`.' };
+      return { out: L('[symulator] Bez argumentów `sbx` otwiera interaktywny dashboard (TUI). Tu użyj `sbx ls` lub `sbx --help`.', '[simulator] Without arguments `sbx` opens an interactive dashboard (TUI). Here, use `sbx ls` or `sbx --help`.') };
     case '--help':
     case '-h':
     case 'help':
-      return { out: HELP };
+      return { out: HELP() };
     case 'version':
     case '--version':
-      return { out: 'sbx version 0.53.0 (symulator)' };
+      return { out: L('sbx version 0.53.0 (symulator)', 'sbx version 0.53.0 (simulator)') };
     case 'login':
       s.loggedIn = true;
       return { out: 'Opening browser for Docker sign-in... ✔ Signed in as dev' };
@@ -765,14 +766,14 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
       const n = s.sandboxes.filter((x) => x.status === 'running');
       n.forEach((x) => (x.status = 'stopped'));
       s.loggedIn = false;
-      return { out: `✔ Signed out${n.length ? `; stopped ${n.length} running sandbox(es)` : ''}`, note: 'Wylogowanie zatrzymuje działające lokalne sandboxy.' };
+      return { out: `✔ Signed out${n.length ? `; stopped ${n.length} running sandbox(es)` : ''}`, note: L('Wylogowanie zatrzymuje działające lokalne sandboxy.', 'Signing out stops running local sandboxes.') };
     }
     case 'ls': {
       requireDaemon(s);
       const p = parseArgs(rest, ['--format']);
       if (p.flags['-q'] || p.flags['--quiet']) return { out: s.sandboxes.map((x) => x.name).join('\n') };
       if (p.flags['--json']) return { out: JSON.stringify(s.sandboxes.map(({ files: _f, ...x }) => x), null, 2) };
-      if (!s.sandboxes.length) return { out: 'SANDBOX  AGENT  STATUS  PORTS  WORKSPACE  CREATED\n(brak sandboxów — utwórz: sbx run claude)' };
+      if (!s.sandboxes.length) return { out: L('SANDBOX  AGENT  STATUS  PORTS  WORKSPACE  CREATED\n(brak sandboxów — utwórz: sbx run claude)', 'SANDBOX  AGENT  STATUS  PORTS  WORKSPACE  CREATED\n(no sandboxes — create one: sbx run claude)') };
       const rows = [['SANDBOX', 'AGENT', 'STATUS', 'PORTS', 'WORKSPACE', 'CREATED']];
       for (const x of s.sandboxes)
         rows.push([x.name, x.agent, x.status === 'running' ? '● running' : '○ stopped', x.published.join(',') || '-', x.workspace ? `${x.workspace.replace(s.home, '~')}${x.mode === 'clone' ? ' (clone)' : ''}` : '(none)', `${Math.max(1, s.clock - x.createdAt)}m`]);
@@ -783,7 +784,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
     case 'create':
       return cmdRun(s, rest, env, true);
     case 'start':
-      throw new SimError('Error: unknown command "start" for "sbx"', 'W sbx nie ma `start`. Zatrzymany sandbox wznawiasz przez `sbx run --name NAZWA`. `sbx exec` także uruchamia zatrzymany sandbox.');
+      throw new SimError('Error: unknown command "start" for "sbx"', L('W sbx nie ma `start`. Zatrzymany sandbox wznawiasz przez `sbx run --name NAZWA`. `sbx exec` także uruchamia zatrzymany sandbox.', 'sbx has no `start`. Resume a stopped sandbox with `sbx run --name NAME`. `sbx exec` also starts a stopped sandbox.'));
     case 'stop': {
       requireDaemon(s);
       const p = parseArgs(rest);
@@ -792,7 +793,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
         findSb(s, n).status = 'stopped';
         s.events.push({ type: 'stop', sandbox: n });
       }
-      return { out: p.pos.map((n) => `✔ Stopped ${n}`).join('\n'), note: 'Stop zachowuje VM i jej stan: pakiety, obrazy, historię agenta i pliki.' };
+      return { out: p.pos.map((n) => `✔ Stopped ${n}`).join('\n'), note: L('Stop zachowuje VM i jej stan: pakiety, obrazy, historię agenta i pliki.', 'Stop keeps the VM and its state: packages, images, agent history and files.') };
     }
     case 'rm': {
       requireDaemon(s);
@@ -802,7 +803,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
       const out: string[] = [];
       for (const n of names) {
         const sb = findSb(s, n);
-        if (!p.flags['-f'] && !p.flags['--force']) out.push(`? Remove sandbox ${n}? This cannot be undone. [y/N] y   (symulator potwierdził)`);
+        if (!p.flags['-f'] && !p.flags['--force']) out.push(L(`? Remove sandbox ${n}? This cannot be undone. [y/N] y   (symulator potwierdził)`, `? Remove sandbox ${n}? This cannot be undone. [y/N] y   (confirmed by the simulator)`));
         s.sandboxes = s.sandboxes.filter((x) => x !== sb);
         s.rules = s.rules.filter((r) => r.scope !== n);
         s.secrets = s.secrets.filter((x) => x.scope !== n);
@@ -810,7 +811,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
         s.events.push({ type: 'rm', sandbox: n });
         out.push(`✔ Removed ${n}`);
       }
-      return { out: out.join('\n'), note: 'rm usuwa VM z całą zawartością oraz sekrety o zasięgu sandboxa. Pliki w katalogu hosta (direct mount) zostają.' };
+      return { out: out.join('\n'), note: L('rm usuwa VM z całą zawartością oraz sekrety o zasięgu sandboxa. Pliki w katalogu hosta (direct mount) zostają.', 'rm deletes the VM with all its contents and the sandbox-scoped secrets. Files in the host directory (direct mount) stay.') };
     }
     case 'prune': {
       requireDaemon(s);
@@ -819,7 +820,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
       if (p.flags['--dry-run']) return { out: stopped.length ? `Would remove: ${stopped.map((x) => x.name).join(', ')}` : 'Nothing to prune.' };
       s.sandboxes = s.sandboxes.filter((x) => x.status !== 'stopped');
       stopped.forEach((x) => s.events.push({ type: 'rm', sandbox: x.name }));
-      return { out: stopped.length ? `✔ Removed ${stopped.map((x) => x.name).join(', ')}` : 'Nothing to prune.', note: 'prune usuwa tylko ZATRZYMANE sandboxy.' };
+      return { out: stopped.length ? `✔ Removed ${stopped.map((x) => x.name).join(', ')}` : 'Nothing to prune.', note: L('prune usuwa tylko ZATRZYMANE sandboxy.', 'prune removes only STOPPED sandboxes.') };
     }
     case 'exec': {
       requireDaemon(s);
@@ -865,7 +866,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
       if (sub === 'get') return { out: key ? (s.settings[key] ?? '(unset)') : Object.entries(s.settings).map(([k, v]) => `${k}=${v}`).join('\n') };
       if (sub === 'set' && key) {
         s.settings[key] = val.join(' ');
-        return { out: `✔ ${key}=${s.settings[key]}`, note: key === 'telemetry.disabled' ? 'Zmiana zadziała po `sbx daemon restart`.' : undefined };
+        return { out: `✔ ${key}=${s.settings[key]}`, note: key === 'telemetry.disabled' ? L('Zmiana zadziała po `sbx daemon restart`.', 'The change takes effect after `sbx daemon restart`.') : undefined };
       }
       if (sub === 'ls' || !sub) return { out: Object.entries(s.settings).map(([k, v]) => `${k}=${v}`).join('\n') };
       throw new SimError('Usage: sbx settings get|set KEY [VALUE]');
@@ -880,7 +881,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
         s.mcp.push({ name: p.pos[0], url: url ?? '(local stdio)', enabledFor: [] });
         return {
           out: `✔ Added MCP server ${p.pos[0]}`,
-          note: url ? 'Agent łączy się z jednym punktem: MCP gateway na hoście.' : 'Lokalny serwer stdio działa NA HOŚCIE z uprawnieniami hosta, bez izolacji sandboxa. Traktuj go jako zaufany kod.',
+          note: url ? L('Agent łączy się z jednym punktem: MCP gateway na hoście.', 'The agent connects to a single endpoint: the MCP gateway on the host.') : L('Lokalny serwer stdio działa NA HOŚCIE z uprawnieniami hosta, bez izolacji sandboxa. Traktuj go jako zaufany kod.', 'A local stdio server runs ON THE HOST with host privileges, without sandbox isolation. Treat it as trusted code.'),
         };
       }
       if (sub === 'ls') return { out: s.mcp.length ? table([['NAME', 'URL', 'ENABLED FOR'], ...s.mcp.map((m) => [m.name, m.url, m.enabledFor.join(',') || '-'])]) : 'No MCP servers.' };
@@ -904,7 +905,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
         s.loggedIn ? '✔ auth: signed in' : '✗ auth: not signed in',
         s.arch === 'arm64' ? 'ℹ page size: host uses 16k pages; some build tools need --page-size 4k' : '',
       ].filter(Boolean);
-      return { out: lines.join('\n'), note: !s.daemonOk ? 'Najpierw `sbx daemon restart`, bo nie usuwa danych. `sbx reset` kasuje wszystko.' : undefined };
+      return { out: lines.join('\n'), note: !s.daemonOk ? L('Najpierw `sbx daemon restart`, bo nie usuwa danych. `sbx reset` kasuje wszystko.', 'First `sbx daemon restart`, because it doesn\'t delete data. `sbx reset` wipes everything.') : undefined };
     }
     case 'daemon': {
       if (rest[0] === 'restart') {
@@ -932,7 +933,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
       s.events.push({ type: 'reset' });
       return {
         out: `✔ Reset complete: all sandboxes stopped and deleted${keep ? ' (secrets preserved)' : ', secrets deleted'}`,
-        note: 'reset to ostateczność: usuwa WSZYSTKIE sandboxy i ich dane. Przy zawieszonym demonie najpierw spróbuj `sbx daemon restart`.',
+        note: L('reset to ostateczność: usuwa WSZYSTKIE sandboxy i ich dane. Przy zawieszonym demonie najpierw spróbuj `sbx daemon restart`.', 'reset is the last resort: it deletes ALL sandboxes and their data. When the daemon hangs, try `sbx daemon restart` first.'),
       };
     }
     case 'df':
@@ -941,7 +942,7 @@ function cmdSbx(s: SimState, args: string[], env: Record<string, string>): CmdRe
     case 'template':
       return { out: rest[0] === 'prune' ? (rest.includes('--dry-run') ? 'Would remove 2 unused images (1.8 GB)' : '✔ Removed 2 unused images') : 'Usage: sbx template prune [--dry-run] [--all]' };
     default:
-      throw new SimError(`Error: unknown command "${cmd}" for "sbx"`, 'Wpisz `sbx --help`, aby zobaczyć komendy.');
+      throw new SimError(`Error: unknown command "${cmd}" for "sbx"`, L('Wpisz `sbx --help`, aby zobaczyć komendy.', 'Type `sbx --help` to see the commands.'));
   }
 }
 
@@ -967,12 +968,12 @@ export function execute(s: SimState, line: string): CmdResult {
         return cmdSbx(s, a, env);
       case 'docker':
         if (a[0] === 'sandbox')
-          return { out: '', note: 'Docker Sandboxes ma własne CLI `sbx`. Zamiast `docker sandbox ...` wpisz `sbx ...`.', error: true };
-        return { out: '(docker na hoście nie jest potrzebny do sbx; sandboxy mają własny, prywatny Docker Engine)' };
+          return { out: '', note: L('Docker Sandboxes ma własne CLI `sbx`. Zamiast `docker sandbox ...` wpisz `sbx ...`.', 'Docker Sandboxes has its own CLI, `sbx`. Instead of `docker sandbox ...` type `sbx ...`.'), error: true };
+        return { out: L('(docker na hoście nie jest potrzebny do sbx; sandboxy mają własny, prywatny Docker Engine)', '(docker on the host is not needed for sbx; sandboxes have their own private Docker Engine)') };
       case 'clear':
         return { out: '', clear: true };
       case 'help':
-        return { out: 'Komendy: sbx ... (sbx --help), pwd, cd, ls, cat, gh auth token, git remote -v, clear.\nPodpowiedzi do misji znajdziesz pod przyciskiem „Podpowiedź”.' };
+        return { out: L('Komendy: sbx ... (sbx --help), pwd, cd, ls, cat, gh auth token, git remote -v, clear.\nPodpowiedzi do misji znajdziesz pod przyciskiem „Podpowiedź”.', 'Commands: sbx ... (sbx --help), pwd, cd, ls, cat, gh auth token, git remote -v, clear.\nMission hints are behind the "Hint" button.') };
       case 'pwd':
         return { out: s.cwd };
       case 'cd': {
@@ -1003,11 +1004,11 @@ export function execute(s: SimState, line: string): CmdResult {
         if (a[0] === 'remote') return { out: ['origin', ...(s.hostRemotes[s.cwd] ?? [])].join('\n') };
         return { out: '' };
       case 'curl':
-        return { out: 'HTTP/2 200  (host: zwykły dostęp do sieci, bez polityk sandboxa)', note: 'To komenda na HOŚCIE. Aby testować sieć sandboxa: sbx exec NAZWA curl https://...' };
+        return { out: L('HTTP/2 200  (host: zwykły dostęp do sieci, bez polityk sandboxa)', 'HTTP/2 200  (host: plain network access, no sandbox policies)'), note: L('To komenda na HOŚCIE. Aby testować sieć sandboxa: sbx exec NAZWA curl https://...', 'This is a command on the HOST. To test the sandbox network: sbx exec NAME curl https://...') };
       case 'echo':
         return { out: a.join(' ') };
       default:
-        throw new SimError(`${c}: command not found`, 'Wpisz `help` albo `sbx --help`.');
+        throw new SimError(`${c}: command not found`, L('Wpisz `help` albo `sbx --help`.', 'Type `help` or `sbx --help`.'));
     }
   } catch (e) {
     if (e instanceof SimError) return { out: e.message, note: e.note, error: true };

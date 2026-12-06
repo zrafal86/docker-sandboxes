@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { L } from '../i18n';
 import type { Puzzle } from '../content/types';
 import { shuffle } from '../engine/progress';
 import { Inline } from './Md';
@@ -47,7 +48,7 @@ function OrderPuzzle({ puzzle, done, onSolve }: { puzzle: OrderP; done: boolean;
 
   return (
     <div className="puzzle">
-      <h3>{puzzle.title} {done && <span className="tag">ułożone</span>}</h3>
+      <h3>{puzzle.title} {done && <span className="tag">{L('ułożone', 'solved')}</span>}</h3>
       <p>{puzzle.intro}</p>
       <ol className="order">
         {order.map((v, pos) => {
@@ -67,19 +68,19 @@ function OrderPuzzle({ puzzle, done, onSolve }: { puzzle: OrderP; done: boolean;
               <span className="grip" aria-hidden>⋮⋮</span>
               <span className="otext"><Inline text={puzzle.items[v]} /></span>
               <span className="arrows">
-                <button className="icon" aria-label="W górę" onClick={() => move(pos, pos - 1)} disabled={pos === 0}>↑</button>
-                <button className="icon" aria-label="W dół" onClick={() => move(pos, pos + 1)} disabled={pos === order.length - 1}>↓</button>
+                <button className="icon" aria-label={L('W górę', 'Up')} onClick={() => move(pos, pos - 1)} disabled={pos === 0}>↑</button>
+                <button className="icon" aria-label={L('W dół', 'Down')} onClick={() => move(pos, pos + 1)} disabled={pos === order.length - 1}>↓</button>
               </span>
             </li>
           );
         })}
       </ol>
       <div className="row">
-        <button className="btn" onClick={check}>Sprawdź kolejność</button>
-        {checked === false && <span className="muted">Zielone pozycje są na swoim miejscu. Popraw pozostałe.</span>}
+        <button className="btn" onClick={check}>{L('Sprawdź kolejność', 'Check the order')}</button>
+        {checked === false && <span className="muted">{L('Zielone pozycje są na swoim miejscu. Popraw pozostałe.', 'Green items are in place. Fix the rest.')}</span>}
       </div>
       {checked && (
-        <div className="banner good"><b>Brawo!</b> {puzzle.explain}</div>
+        <div className="banner good"><b>{L('Brawo!', 'Well done!')}</b> {puzzle.explain}</div>
       )}
     </div>
   );
@@ -128,8 +129,8 @@ function ZonesPuzzle({ puzzle, done, onSolve }: { puzzle: ZonesP; done: boolean;
 
   return (
     <div className="puzzle">
-      <h3>{puzzle.title} {done && <span className="tag">ułożone</span>}</h3>
-      <p>{puzzle.intro} Przeciągnij element albo kliknij go, a potem kliknij strefę.</p>
+      <h3>{puzzle.title} {done && <span className="tag">{L('ułożone', 'solved')}</span>}</h3>
+      <p>{puzzle.intro} {L('Przeciągnij element albo kliknij go, a potem kliknij strefę.', 'Drag an item, or click it and then click a zone.')}</p>
       <div
         className="pool"
         onDragOver={(e) => e.preventDefault()}
@@ -137,7 +138,7 @@ function ZonesPuzzle({ puzzle, done, onSolve }: { puzzle: ZonesP; done: boolean;
         onClick={(e) => e.target === e.currentTarget && sel !== null && put(sel, undefined)}
       >
         {items.filter((i) => place[i] === undefined).map(chip)}
-        {items.every((i) => place[i] !== undefined) && <span className="muted">Wszystko rozmieszczone</span>}
+        {items.every((i) => place[i] !== undefined) && <span className="muted">{L('Wszystko rozmieszczone', 'Everything placed')}</span>}
       </div>
       <div className="zones">
         {puzzle.zones.map((z, zi) => (
@@ -154,10 +155,10 @@ function ZonesPuzzle({ puzzle, done, onSolve }: { puzzle: ZonesP; done: boolean;
         ))}
       </div>
       <div className="row">
-        <button className="btn" onClick={check} disabled={!allPlaced}>Sprawdź</button>
-        {checked && !allOk && <span className="muted">Czerwone elementy są w złej strefie.</span>}
+        <button className="btn" onClick={check} disabled={!allPlaced}>{L('Sprawdź', 'Check')}</button>
+        {checked && !allOk && <span className="muted">{L('Czerwone elementy są w złej strefie.', 'Red items are in the wrong zone.')}</span>}
       </div>
-      {checked && allOk && <div className="banner good"><b>Brawo!</b> {puzzle.explain}</div>}
+      {checked && allOk && <div className="banner good"><b>{L('Brawo!', 'Well done!')}</b> {puzzle.explain}</div>}
     </div>
   );
 }

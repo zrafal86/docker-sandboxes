@@ -1,3 +1,4 @@
+import { getLang } from '../i18n';
 import { questions } from '../content/quiz';
 
 export interface ChapterProgress {
@@ -101,16 +102,24 @@ export function mastery(p: Progress, c: number): number {
   return Math.min(1, 0.4 * ch.quizBest + 0.35 * srsAvg + (ch.missionDone ? 0.25 : 0));
 }
 
-export const BADGES: Record<string, { name: string; desc: string }> = {
-  'first-sandbox': { name: 'Pierwszy sandbox', desc: 'Ukończ misję o cyklu życia.' },
-  'net-guardian': { name: 'Strażnik sieci', desc: 'Ukończ misję z polityką sieciową.' },
-  'secret-keeper': { name: 'Strażnik sekretów', desc: 'Ukończ misję z sentinelem.' },
-  'no-hints': { name: 'Bez podpowiedzi', desc: 'Ukończ 3 misje bez żadnej podpowiedzi.' },
-  architect: { name: 'Architekt', desc: 'Ułóż wszystkie układanki.' },
-  defender: { name: 'Obrońca', desc: 'Zdobądź min. 14 pkt w Security Defender.' },
-  'all-chapters': { name: 'Kampania ukończona', desc: 'Zalicz wszystkie 9 rozdziałów.' },
-  certified: { name: 'Certyfikat', desc: 'Zdaj egzamin końcowy na min. 80%.' },
+const BADGE_TEXT: Record<string, { pl: [string, string]; en: [string, string] }> = {
+  'first-sandbox': { pl: ['Pierwszy sandbox', 'Ukończ misję o cyklu życia.'], en: ['First sandbox', 'Complete the lifecycle mission.'] },
+  'net-guardian': { pl: ['Strażnik sieci', 'Ukończ misję z polityką sieciową.'], en: ['Network guardian', 'Complete the network policy mission.'] },
+  'secret-keeper': { pl: ['Strażnik sekretów', 'Ukończ misję z sentinelem.'], en: ['Secret keeper', 'Complete the sentinel mission.'] },
+  'no-hints': { pl: ['Bez podpowiedzi', 'Ukończ 3 misje bez żadnej podpowiedzi.'], en: ['No hints', 'Complete 3 missions without a single hint.'] },
+  architect: { pl: ['Architekt', 'Ułóż wszystkie układanki.'], en: ['Architect', 'Solve all the puzzles.'] },
+  defender: { pl: ['Obrońca', 'Zdobądź min. 14 pkt w Security Defender.'], en: ['Defender', 'Score at least 14 points in Security Defender.'] },
+  'all-chapters': { pl: ['Kampania ukończona', 'Zalicz wszystkie 9 rozdziałów.'], en: ['Campaign complete', 'Pass all 9 chapters.'] },
+  certified: { pl: ['Certyfikat', 'Zdaj egzamin końcowy na min. 80%.'], en: ['Certified', 'Pass the final exam with at least 80%.'] },
 };
+
+export const BADGE_IDS = Object.keys(BADGE_TEXT);
+
+/** Badge name and description in the active language. */
+export function badge(id: string): { name: string; desc: string } {
+  const [name, desc] = BADGE_TEXT[id][getLang()];
+  return { name, desc };
+}
 
 export function updateBadges(p: Progress, totalPuzzles: number): string[] {
   const has = new Set(p.badges);

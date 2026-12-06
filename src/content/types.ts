@@ -61,6 +61,15 @@ export interface Mission {
   debrief: string;
 }
 
+/** Translatable mission texts; objectives in the same order as Mission.objectives. */
+export interface MissionText {
+  title: string;
+  story: string;
+  objectives: string[];
+  hints: [string, string, string];
+  debrief: string;
+}
+
 export type Question =
   | { id: string; chapter: number; type: 'single'; q: string; options: string[]; answer: number; explain: string; source: string }
   | { id: string; chapter: number; type: 'multi'; q: string; options: string[]; answer: number[]; explain: string; source: string }

@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { App } from '../src/App';
 import { emptyProgress, recordAnswer } from '../src/engine/progress';
@@ -8,6 +8,7 @@ import { MissionView } from '../src/components/MissionView';
 import { PuzzleView } from '../src/components/PuzzleView';
 import { Flashcards } from '../src/components/Flashcards';
 import { DefenderView } from '../src/components/DefenderView';
+import { setLang } from '../src/i18n';
 
 const g = globalThis as unknown as { location: { hash: string } };
 
@@ -40,4 +41,20 @@ describe('render smoke tests', () => {
     expect(renderToString(<Flashcards progress={emptyProgress()} onGrade={() => {}} />)).toContain('Powtórki');
     expect(renderToString(<DefenderView best={0} onFinish={() => {}} />)).toContain('Security Defender');
   });
+});
+
+describe('render in English', () => {
+  beforeEach(() => {
+    g.location = { hash: '' };
+    setLang('en');
+  });
+  afterEach(() => setLang('pl'));
+  for (const hash of ['#map', '#ch-1', '#review', '#defender', '#exam', '#progress']) {
+    it(`App renders ${hash} in English`, () => {
+      g.location.hash = hash;
+      const html = renderToString(<App initial={emptyProgress()} />);
+      expect(html).toContain('Campaign');
+      expect(html).not.toMatch(/[ąćęłńóśźż]/);
+    });
+  }
 });

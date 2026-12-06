@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { L } from '../i18n';
 import type { Question } from '../content/types';
 import { QuestionCard, correctText } from './QuestionCard';
 import { Inline } from './Md';
@@ -60,17 +61,17 @@ export function QuizView({ questions, mode, timeLimit, onFinish, onAnswer, title
       <div className="quiz-result">
         <div className={`score ${finished.score >= PASS ? 'good' : 'bad'}`}>
           <span className="big">{pct}%</span>
-          <span>{finished.answers.filter((a) => a.ok).length} / {finished.answers.length} poprawnych · próg zaliczenia {PASS * 100}%</span>
+          <span>{finished.answers.filter((a) => a.ok).length} / {finished.answers.length} {L('poprawnych', 'correct')} · {L('próg zaliczenia', 'pass mark')} {PASS * 100}%</span>
         </div>
         {wrong.length > 0 && (
           <>
-            <h4>Do powtórki (trafiły do fiszek):</h4>
+            <h4>{L('Do powtórki (trafiły do fiszek):', 'To review (added to your flashcards):')}</h4>
             <ul className="review">
               {wrong.map(({ q }) => (
                 <li key={q.id}>
                   <Inline text={q.q} />
                   <div className="muted">
-                    Odpowiedź: <Inline text={correctText(q)} />. <Inline text={q.explain} />
+                    {L('Odpowiedź', 'Answer')}: <Inline text={correctText(q)} />. <Inline text={q.explain} />
                   </div>
                 </li>
               ))}
@@ -95,7 +96,7 @@ export function QuizView({ questions, mode, timeLimit, onFinish, onAnswer, title
       <div className="meter" aria-hidden>
         <i style={{ width: `${progress}%` }} />
       </div>
-      <QuestionCard key={questions[idx].id} q={questions[idx]} mode={mode} onDone={done} index={`Pytanie ${idx + 1} z ${questions.length}`} />
+      <QuestionCard key={questions[idx].id} q={questions[idx]} mode={mode} onDone={done} index={L(`Pytanie ${idx + 1} z ${questions.length}`, `Question ${idx + 1} of ${questions.length}`)} />
     </div>
   );
 }

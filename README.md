@@ -1,6 +1,8 @@
 # Sandbox Academy
 
-Przeglądarkowa gra do nauki [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`): izolowanych microVM dla agentów AI. Treść jest po polsku, a komendy i terminy po angielsku.
+Przeglądarkowa gra do nauki [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`): izolowanych microVM dla agentów AI. Dostępna po **polsku i angielsku** (przełącznik PL/EN w nagłówku; domyślnie język przeglądarki).
+
+> **English:** a browser game for learning Docker Sandboxes (`sbx`), available in Polish and English. Switch the language with PL/EN in the header; the default follows your browser. Play online: https://zrafal86.github.io/docker-sandboxes/
 
 ## Uruchomienie
 
@@ -32,7 +34,10 @@ Postęp zapisuje się w `localStorage` przeglądarki.
 - [src/engine/sbxSim.ts](src/engine/sbxSim.ts): symulator CLI `sbx` (parser i komendy)
 - [src/engine/network.ts](src/engine/network.ts): dopasowanie wzorców hostów, presety, deny > allow
 - [src/engine/progress.ts](src/engine/progress.ts): postęp, SRS, odznaki
-- [src/content/](src/content/): cała treść (lekcje, misje, quiz, defender, układanki). Każdy element ma URL źródła.
+- [src/content/](src/content/): cała treść po polsku (lekcje, misje, quiz, defender, układanki). Każdy element ma URL źródła.
+- [src/content/en/](src/content/en/): wersja angielska. Misje mają tu tylko teksty, a logika zostaje w jednym miejscu.
+- [src/i18n/](src/i18n/): wybór języka; teksty interfejsu są pisane w kodzie jako `L('polski', 'English')`
+- [tests/i18n.test.ts](tests/i18n.test.ts): sprawdza, że wersja angielska ma te same ID, odpowiedzi i liczby opcji co polska
 - [tests/content.test.ts](tests/content.test.ts): sprawdza m.in., że referencyjne rozwiązanie każdej misji spełnia wszystkie jej cele
 
 ## Zastrzeżenie

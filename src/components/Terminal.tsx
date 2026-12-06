@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { L } from '../i18n';
 import { execute } from '../engine/sbxSim';
 import type { SimState } from '../engine/types';
 
@@ -104,13 +105,13 @@ export function Terminal({ state, onCommand, intro, disabled }: Props) {
         <span className="dot" />
         <span className="dot" />
         <span className="dot" />
-        <span className="term-title">symulowany terminal · sbx</span>
+        <span className="term-title">{L('symulowany terminal · sbx', 'simulated terminal · sbx')}</span>
       </div>
       <div className="term-body" role="log" aria-live="polite">
         {lines.map((l, i) => (
           <div key={i} className={`tl tl-${l.kind}`}>
             {l.kind === 'cmd' && <span className="tp">{l.prompt} </span>}
-            {l.kind === 'note' && <span className="tn">wskazówka </span>}
+            {l.kind === 'note' && <span className="tn">{L('wskazówka', 'tip')} </span>}
             {l.text}
           </div>
         ))}
@@ -126,7 +127,7 @@ export function Terminal({ state, onCommand, intro, disabled }: Props) {
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
-            aria-label="Wpisz komendę"
+            aria-label={L('Wpisz komendę', 'Type a command')}
           />
         </div>
         <div ref={endRef} />

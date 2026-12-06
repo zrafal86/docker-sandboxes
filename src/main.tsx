@@ -1,7 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { loadProgress, type Progress } from './engine/progress';
+import { detectLang, setLang } from './i18n';
 import './styles.css';
+
+setLang(detectLang());
 
 let started = false;
 function start(data: unknown) {
