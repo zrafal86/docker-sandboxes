@@ -160,3 +160,8 @@ export function shuffle<T>(arr: T[], rnd = Math.random): T[] {
   }
   return a;
 }
+
+/** JSON-safe deep copy; structuredClone is missing on older mobile browsers (iOS < 15.4). */
+export function deepClone<T>(v: T): T {
+  return typeof structuredClone === 'function' ? structuredClone(v) : (JSON.parse(JSON.stringify(v)) as T);
+}

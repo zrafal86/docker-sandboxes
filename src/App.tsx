@@ -5,7 +5,7 @@ import { questions } from './content/quiz';
 import { puzzles } from './content/puzzles';
 import type { Question } from './content/types';
 import {
-  BADGES, CHAPTERS, PASS, chapterPassed, chapterUnlocked, emptyProgress, level, mastery, recordAnswer,
+  BADGES, CHAPTERS, PASS, chapterPassed, chapterUnlocked, deepClone, emptyProgress, level, mastery, recordAnswer,
   saveProgress, shuffle, updateBadges, type Progress,
 } from './engine/progress';
 import { Md } from './components/Md';
@@ -70,7 +70,7 @@ export function App({ initial }: { initial: Progress }) {
   const update = useCallback(
     (fn: (d: Progress) => number | void) => {
       setP((prev) => {
-        const d: Progress = structuredClone(prev);
+        const d: Progress = deepClone(prev);
         const xp = fn(d) || 0;
         d.xp += xp;
         const badges = updateBadges(d, puzzles.length);

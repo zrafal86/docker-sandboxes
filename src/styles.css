@@ -7,28 +7,40 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#dff1f7, #06222e);
-  --ink: light-dark(#06222e, #e4f4f9);
-  --muted: light-dark(#3d5a66, #9cbcc8);
-  --surface: light-dark(#ffffff, #0b2f3d);
-  --line: light-dark(#b6d6e1, #1d4c5c);
+  --bg: #dff1f7;
+  --ink: #06222e;
+  --muted: #3d5a66;
+  --surface: #ffffff;
+  --line: #b6d6e1;
   --accent: #ff2e7e;
   --accent-ink: #ffffff;
-  --good: light-dark(#0d7680, #3fc2cc);
-  --good-bg: light-dark(#d5f0f0, #0d3b44);
-  --bad: light-dark(#b0124f, #ff6a9f);
-  --bad-bg: light-dark(#ffe0ea, #45142a);
+  --good: #0d7680;
+  --good-bg: #d5f0f0;
+  --bad: #b0124f;
+  --bad-bg: #ffe0ea;
   --term-bg: #041a23;
   --term-ink: #d6eef5;
   --display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
   --text: Inter, 'Segoe UI', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 }
-:root[data-theme='light'] { color-scheme: light; }
-:root[data-theme='dark'] { color-scheme: dark; }
+/* light-dark() needs iOS 17.5 / Chrome 123: use a media query so older phones get colours too */
+@media (prefers-color-scheme: dark) {
+:root {
+  --bg: #06222e;
+  --ink: #e4f4f9;
+  --muted: #9cbcc8;
+  --surface: #0b2f3d;
+  --line: #1d4c5c;
+  --good: #3fc2cc;
+  --good-bg: #0d3b44;
+  --bad: #ff6a9f;
+  --bad-bg: #45142a;
+}
+}
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--text); overflow-x: clip; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--text); overflow-x: hidden; overflow-x: clip; }
 h1, h2, h3, h4 { font-family: var(--display); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 0.5em; text-wrap: balance; }
 h1 { font-size: clamp(30px, 4.2vw, 48px); font-weight: 700; }
 h2 { font-size: 24px; font-weight: 700; }

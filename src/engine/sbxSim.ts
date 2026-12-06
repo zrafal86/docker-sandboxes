@@ -1,3 +1,4 @@
+import { deepClone } from './progress';
 import type { CmdResult, Preset, Rule, Sandbox, SimState, WorkspaceMode } from './types';
 import { evaluate, isHostLocal, presetRules, proxyKindFor, SERVICE_HOSTS } from './network';
 
@@ -1015,7 +1016,7 @@ export function execute(s: SimState, line: string): CmdResult {
 }
 
 export function cloneState(s: SimState): SimState {
-  return structuredClone(s);
+  return deepClone(s);
 }
 
 export type { Rule };
